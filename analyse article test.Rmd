@@ -87,7 +87,7 @@ head(out)
 Cette commande permet de filtrer les échantillons selon différent critére comme
 par exemple celui du troncage qui a était définit grâce aux graphique de qualité. 
 Les valeur des diffèrent filtre on été modifier car la sélection été trop stricte 
-pour ce jeux de données ce qui entrainais une perte importe de reads. 
+pour ce jeux de données ce qui entrainais une perte importante de reads. 
 
 ```{r}
 errF <- learnErrors(filtFs, multithread=TRUE)
