@@ -72,7 +72,6 @@ voir que la qualité chut de manière plus importante sur la fin que les reads
 reverse. Il a été choisie de tronquer ces reads à 210. 
 
 ```{r}
-# Place filtered files in filtered/ subdirectory
 filtFs <- file.path(path, "filtered", paste0(sample.names, "_F_filt.fastq.gz"))
 filtRs <- file.path(path, "filtered", paste0(sample.names, "_R_filt.fastq.gz"))
 names(filtFs) <- sample.names
@@ -82,10 +81,13 @@ names(filtRs) <- sample.names
 ```{r}
 out <- filterAndTrim(fnFs, filtFs, fnRs, filtRs, truncLen=c(250,210),
               maxN=3, truncQ=2, rm.phix=TRUE,
-              compress=TRUE, multithread= FALSE) # On Windows set multithread=FALSE (only needed for filterAndTrim) #MaxN n= qd une base est indeterminer du coup met n. Si filtre dit dès que n est sq virer. 4-4 autorisationd de la proba max autorisé d'erreur pour chaque séquence, calculer à partie des score de qualité. 
+              compress=TRUE, multithread= FALSE) 
 head(out)
 ```
-
+Cette commande permet de filtrer les échantillons selon différent critére comme
+par exemple celui du troncage qui a était définit grâce aux graphique de qualité. 
+Les valeur des diffèrent filtre on été modifier car la sélection été trop stricte 
+pour ce jeux de données ce qui entrainais une perte importe de reads. 
 
 ```{r}
 errF <- learnErrors(filtFs, multithread=TRUE)
