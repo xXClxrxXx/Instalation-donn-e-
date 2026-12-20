@@ -151,33 +151,42 @@ Cela permet de voir la longueur des séquences. Cette longueur doit être proche
 de la région amplifier. D'après l'article c'est la région V3-V4 avec une taille
 de 400 - 425 pb. Il est observable que la majorité des reads est dans cet intervalle. 
 
+# Filtrage des chimères. 
+
+Les chimères sont des séquence crée pendant la PCR. Ces séquence ne sont pas 
+présente dans l'échantillon. La commande suivant va donc les filtrer et les retirer
+des reads conservés. 
 ```{r}
 seqtab.nochim <- removeBimeraDenovo(seqtab, method="consensus", multithread=TRUE, verbose=TRUE)
 dim(seqtab.nochim)
 ```
 
-```{r}
-# Inspect distribution of sequence lengths
-table(nchar(getSequences(seqtab)))
-```
-
-```{r}
-seqtab.nochim <- removeBimeraDenovo(seqtab, method="consensus", multithread=TRUE, verbose=TRUE)
-dim(seqtab.nochim)
-```
-
+268 ASV on été supprimer de la table d'ASV. 
 ```{r}
 sum(seqtab.nochim)/sum(seqtab)
 ```
+
+Il y a donc environ 98% des reads qui on été conserver après le retrait des 
+
+# Bilan de chaque étape. 
+
 ```{r}
 getN <- function(x) sum(getUniques(x))
 track <- cbind(out, sapply(dadaFs, getN), sapply(dadaRs, getN), sapply(mergers, getN), rowSums(seqtab.nochim))
-# If processing a single sample, remove the sapply calls: e.g. replace sapply(dadaFs, getN) with getN(dadaFs)
+
 colnames(track) <- c("input", "filtered", "denoisedF", "denoisedR", "merged", "nonchim")
 rownames(track) <- sample.names
 head(track)
 ```
+Ce tableau correspond à combien de read reste après chaque étape réaliser.
+On peut voir à le seconde ligne qu'il y a eu une chute des reads conserver après 
+le premier filtrage, la ou le troncage a été appliquer. Après vérification de la
+qualité de tout les échantillons 12 échantillon on été réveler comme de mauvaise
+qualité ce qui explique cette chute observée. 
 
+Ils vont être retirer du jeux de donnée dans la partie phyloseq. 
+
+# Assignation taxonomique
 
 ```{r}
 download.file(
@@ -186,19 +195,24 @@ download.file(
   mode = "wb")
 ```
 
-
 ```{r}
 taxa <- assignTaxonomy(seqtab.nochim,
                        "silva_nr_v132_train_set.fa.gz",
                        multithread = TRUE)
 ```
+La base de donnée de référence utilisée dans l'article est télécharger pour
+pouvoir être appliquée. Cela va permettre par la suite d'attribuer un nom à 
+chaque ASV, en allant du règne jusqu'au genre, grâce à une comparaison à cette 
+base. 
 
 ```{r}
-taxa.print <- taxa # Removing sequence rownames for display only
+taxa.print <- taxa 
 rownames(taxa.print) <- NULL
 head(taxa.print)
 ```
 
+
+# Phyloseq
 ```{r}
 install.packages("igraph", type = "source") 
 BiocManager::install("phyloseq", update = FALSE, force = TRUE)
