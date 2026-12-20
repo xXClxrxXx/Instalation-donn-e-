@@ -334,22 +334,40 @@ L'utilisation de ces deux variable, permet de faire corresponde nos figure avec
 certaine figure de l'article et donc de pouvoir réaliser une comparaison entre 
 elles. 
 
+# Diversité Alpha 
 ```{r}
 plot_richness(ps, x = "Type_eau", measures = c("Shannon", "Simpson"), color = "Site")
 ```
+
+La diversité alpha permet d'observer la diversité en sein des échantillons. 
+L'indice de Shannon et de Simpson réalise cela en regardant la richesse et 
+l'équitabilité des échantillons. 
+
+Les deux indices sont bas pour les deux sites, le panache correspond au "Plume". 
+Dans le cas de Polaris l'indice de Shannon va jusqu'au alentour de 2 et entre 2 
+et 3 pour Aurora contre 4 à 5 pour la pluspart des autre types d'eau. Quand on 
+regarde l'indice de Simpson on peut voir que les résultats son aussi bas pour
+le site Polaris cela descend jusqu'à envrion 0,6 et c'est à environ 0,75 pour 
+Aurora, contre casiment 1 pour les autres types d'eau. 
+
+Cela signifie qu'un petit nombre de taxon domine la communauté. Ce qui est cohérant 
+avec l'article ou nous avons vu que SUPO5 et Sulfurimonas domine les deux sites.
+
+Il est à noter que cette analyse est réaliser sur un faible nombre d'échantillon
+et qu'il n'y a pas de test statistique réaliser contrairement à l'article ou 
+ils ont utiliser une ANOVA ou un tets de Kruskal-Waliis.
 
 ```{r}
 ps.prop <- transform_sample_counts(ps, function(otu) otu/sum(otu))
 ```
 
-
 ```{r}
 ord.nmds.bray <- ordinate(ps.prop, method="NMDS", distance="bray")
 ```
-
 ```{r}
 plot_ordination(ps.prop, ord.nmds.bray, color = "Type_eau", shape = "Site", title = "Bray NMDS")
 ```
+
 
 ```{r}
 top20 <- names(sort(taxa_sums(ps), decreasing = TRUE))[1:20]
