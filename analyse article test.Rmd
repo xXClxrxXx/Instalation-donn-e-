@@ -92,34 +92,43 @@ pour ce jeux de données ce qui entrainais une perte importante de reads.
 ```{r}
 errF <- learnErrors(filtFs, multithread=TRUE)
 ```
+
 ```{r}
 errR <- learnErrors(filtRs, multithread=TRUE)
 ```
+
 ```{r}
 plotErrors(errF, nominalQ=TRUE)
 ```
+
 ```{r}
 dadaFs <- dada(filtFs, err=errF, multithread=TRUE)
 ```
+
 ```{r}
 dadaRs <- dada(filtRs, err=errR, multithread=TRUE)
 ```
+
 ```{r}
 dadaFs[[1]]
 ```
+
 ```{r}
 mergers <- mergePairs(dadaFs, filtFs, dadaRs, filtRs, verbose=TRUE)
 # Inspect the merger data.frame from the first sample
 head(mergers[[1]])
 ```
+
 ```{r}
 seqtab <- makeSequenceTable(mergers)
 dim(seqtab)
 ```
+
 ```{r}
 # Inspect distribution of sequence lengths
 table(nchar(getSequences(seqtab)))
 ```
+
 ```{r}
 seqtab.nochim <- removeBimeraDenovo(seqtab, method="consensus", multithread=TRUE, verbose=TRUE)
 dim(seqtab.nochim)
@@ -129,10 +138,12 @@ dim(seqtab.nochim)
 # Inspect distribution of sequence lengths
 table(nchar(getSequences(seqtab)))
 ```
+
 ```{r}
 seqtab.nochim <- removeBimeraDenovo(seqtab, method="consensus", multithread=TRUE, verbose=TRUE)
 dim(seqtab.nochim)
 ```
+
 ```{r}
 sum(seqtab.nochim)/sum(seqtab)
 ```
@@ -170,6 +181,7 @@ head(taxa.print)
 install.packages("igraph", type = "source") 
 BiocManager::install("phyloseq", update = FALSE, force = TRUE)
 ```
+
 ```{r}
 library(phyloseq); packageVersion("phyloseq")
 ```
@@ -177,9 +189,11 @@ library(phyloseq); packageVersion("phyloseq")
 ```{python}
 library(Biostrings); packageVersion("Biostrings")
 ```
+
 ```{r}
 library(ggplot2); packageVersion("ggplot2")
 ```
+
 ```{r}
 theme_set(theme_bw())
 ```
@@ -193,6 +207,7 @@ samples.out <- rownames(seqtab.nochim)
 samdf <- meta[match(samples.out, meta$Run), ]
 rownames(samdf) <- samples.out
 ```
+
 ```{r}
 all(samples.out %in% meta$Run)   # doit donner TRUE
 sum(is.na(samdf$Run))            # doit donner 0
@@ -223,6 +238,7 @@ ps <- merge_phyloseq(ps, dna)
 taxa_names(ps) <- paste0("ASV", seq(ntaxa(ps)))
 ps
 ```
+
 ```{r}
 sample_variables(ps)
 ```
@@ -237,6 +253,7 @@ colnames(sample_data(ps))[6:32]
 unique(sample_data(ps)$sample_description)
 unique(sample_data(ps)$Sample_name)
 ```
+
 ```{r}
 sd <- data.frame(sample_data(ps))
 
@@ -259,6 +276,7 @@ table(sd$Site, sd$Type_eau, useNA = "ifany")
 ```{r}
 plot_richness(ps, x = "Type_eau", measures = c("Shannon", "Simpson"), color = "Site")
 ```
+
 ```{r}
 ps.prop <- transform_sample_counts(ps, function(otu) otu/sum(otu))
 ```
@@ -271,6 +289,7 @@ ord.nmds.bray <- ordinate(ps.prop, method="NMDS", distance="bray")
 ```{r}
 plot_ordination(ps.prop, ord.nmds.bray, color = "Type_eau", shape = "Site", title = "Bray NMDS")
 ```
+
 ```{r}
 top20 <- names(sort(taxa_sums(ps), decreasing = TRUE))[1:20]
 ps.top20 <- transform_sample_counts(ps, function(OTU) OTU / sum(OTU))
@@ -279,6 +298,7 @@ ps.top20 <- prune_taxa(top20, ps.top20)
 plot_bar(ps.top20, x = "Type_eau", fill = "Family") +
   facet_wrap(~Site, scales = "free_x")
 ```
+
 ```{r}
 library(dplyr)
 library(RColorBrewer)
