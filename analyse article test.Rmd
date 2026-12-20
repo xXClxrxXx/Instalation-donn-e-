@@ -382,6 +382,7 @@ des autres type d'eau que sur le site Polaris.
 Les auteurs de l'article on aussi eu cette conclusion. Cela suggère que les eaux 
 de fond sont mélanger avec du fluide des sources hydrothermales. 
 
+# Bar plot 
 ```{r}
 top20 <- names(sort(taxa_sums(ps), decreasing = TRUE))[1:20]
 ps.top20 <- transform_sample_counts(ps, function(OTU) OTU / sum(OTU))
@@ -390,7 +391,8 @@ ps.top20 <- prune_taxa(top20, ps.top20)
 plot_bar(ps.top20, x = "Type_eau", fill = "Family") +
   facet_wrap(~Site, scales = "free_x")
 ```
-
+Ce graphe permet d'observer la répartition des 20 ASV les plus abondants. 
+Malheuresement il n'est pas très lisible, d'où le code suivant : 
 ```{r}
 library(dplyr)
 library(RColorBrewer)
@@ -431,4 +433,17 @@ ggplot(df_mean, aes(x = Type_eau, y = Abundance * 100, fill = Genus2)) +
         panel.grid.major.x = element_blank(),
         strip.background = element_rect(fill = "grey90"))
 ```
+Dans ce graphique, les ASV sont regrouper par genre puis toute celle du même 
+genre sont additionnés. Pour par la suite être cou=nverti en pourcentage. 
+
+Avec ce graphique ce sont les 11 genre les plus abondant qui vont être identifer 
+les autres genre seront dans la catégorie "autres", cela permet une lecture plus 
+facile du graphique. Puis l'abondance de cahque type d'échantillon est calculer en fonction du types d'eau pour les deux sites étudiés. 
+
+Ce graphique permet de faire les conclusions suivante. Le site Polaris est 
+dominée par SUPO5 tandis cas Aurora le panache est dominée par Sulfurimonas. Ces
+conclusion rentre en cohérence avec celle de l'article. Cette différence de 
+dominance est expliquer dans l'article grâce à la chimie. A Polaris le sulfure 
+est libre et va utilisé par SUPO5 tandis que sur le site Aurora c'est majoritérement 
+de l'hydrogène qui va être utilisé par Sulfurimonas. 
 
