@@ -53,6 +53,8 @@ fnRs <- sort(list.files(path, pattern="_2.fastq", full.names = TRUE))
 sample.names <- sapply(strsplit(basename(fnFs), "_"), `[`, 1)
 ```
 
+# Observation du score de qualité. 
+
 La traçage des graphiques de qualités permet d'observer la qualité de séquençage. 
 Cela nous permet de chosisir où tronquer les reads, qui correspond à la position où le score de qualité deviens mauvais, pour la prochaine étape de filtrage. Les 
 auteurs de l'article on fait un nettayage équivalent avec Trimmomatic. 
@@ -78,6 +80,8 @@ names(filtFs) <- sample.names
 names(filtRs) <- sample.names
 ```
 
+
+# Filtrage et tronquage 
 ```{r}
 out <- filterAndTrim(fnFs, filtFs, fnRs, filtRs, truncLen=c(250,210),
               maxN=3, truncQ=2, rm.phix=TRUE,
@@ -89,6 +93,8 @@ par exemple celui du troncage qui a était définit grâce aux graphique de qual
 Les valeur des diffèrent filtre on été modifier car la sélection été trop stricte 
 pour ce jeux de données ce qui entrainer une perte importante de reads. 
 
+# Calcul du modèle d'erreur et application. 
+
 ```{r}
 errF <- learnErrors(filtFs, multithread=TRUE)
 ```
@@ -96,38 +102,54 @@ errF <- learnErrors(filtFs, multithread=TRUE)
 ```{r}
 errR <- learnErrors(filtRs, multithread=TRUE)
 ```
+DADA2 vient apprendre les erreurs des reads forward et reverse. Il estime à partir
+de nos données la probabilité de chaque subsitution, cela permet d'obtenir un 
+modèle d'erreur sui correspond à nos données. A la fin, cela permet de distinguer
+les erreurs des vraie variable. 
+
+Il vient ensuite tracer le graphique de toute les substitution possible par rapport
+au score de qualité. 
 
 ```{r}
 plotErrors(errF, nominalQ=TRUE)
 ```
 
+
 ```{r}
 dadaFs <- dada(filtFs, err=errF, multithread=TRUE)
 ```
-
 ```{r}
 dadaRs <- dada(filtRs, err=errR, multithread=TRUE)
 ```
-
 ```{r}
 dadaFs[[1]]
 ```
+Ces commandes permettent l'application du modèle d'erreur aux données utilisées. 
 
+# Fusion des reads 
 ```{r}
 mergers <- mergePairs(dadaFs, filtFs, dadaRs, filtRs, verbose=TRUE)
-# Inspect the merger data.frame from the first sample
 head(mergers[[1]])
 ```
+Les lecutre forward et riverse son fusionnées ensemble pour former l'amplicon 
+entier. Cette fusion est réaliser grâce à la azone de chevauchement. Dans l'article 
+les auteur on réaliser cette étape avec le logiciel PEAR.
 
+# Construction table
 ```{r}
 seqtab <- makeSequenceTable(mergers)
 dim(seqtab)
 ```
+Cette commande permet la construction de la table d'ASV. Il y a 37 ligne, ce qui 
+correspond au 37 échantillon présent dans l'article (16 (échantillon d'Aurora) 
++ 21 (échantillon de Polaris) = 37). 
 
 ```{r}
-# Inspect distribution of sequence lengths
 table(nchar(getSequences(seqtab)))
 ```
+Cela permet de voir la longueur des séquences. Cette longueur doit être proche 
+de la région amplifier. D'après l'article c'est la région V3-V4 avec une taille
+de 400 - 425 pb. Il est observable que la majorité des reads est dans cet intervalle. 
 
 ```{r}
 seqtab.nochim <- removeBimeraDenovo(seqtab, method="consensus", multithread=TRUE, verbose=TRUE)
