@@ -4,29 +4,30 @@ output: github_document
 ---
 # Contexte de l'étude 
 
-Cette étude est portée sur l'influence des panache hydrothermaux sur les 
-communautées de l'oécean arctique. Elle ve se paorter sur deux site principeaux: 
-Aurora et Polaris. Ils sont tout les deux situé sur la dorsale Gakkel, cette 
-dorsale traversse l'océan arctique sur 1 800 km. 
-Cette étudie est réaliser dans diffèrent objectif : 
-- Combler une luncune sur les connaissance que nous avons sur les région polaire 
-- Savoir si d'autres sources d'énergie que le soufre peuvent être principales 
+Cette étude porte sur l'influence des panaches hydrothermaux sur les 
+communautés de l'océan arctique. Elle va se porter sur deux sites principaux : 
+Aurora et Polaris. Ils sont tous les deux situés sur la dorsale Gakkel, cette 
+dorsale traverse l'océan arctique sur 1 800 km. 
+
+Cette étude est réalisée avec différents objectifs : 
+- Combler une lacune sur les connaissances que nous avons sur les régions polaires 
+- Savoir si d'autres sources  d'énergie que le soufre peuvent être principales 
 pour les micro-organismes. 
-- Un point de vue d'astrobiologie, car ces communautés sont constament sous de 
-la glace, ce qui peut se rapprocher de la vie sur des lune glacées. 
+- Un point de vue d'astrobiologie, car ces communautés sont constamment sous 
+la glace, ce qui peut se rapprocher de la vie sur des lunes glacées. 
 
-Dans ce rapport le pipeline DADA2 va être appliquer au jeu de donnée récolter 
-suite à cette étude. Cela va permettre d'analyser la compositon de la commautés 
-bactérienne des deux site dit plutôt et de comparer nos résultat avec ceux de 
-l'article. 
+Dans ce rapport, le pipeline DADA2 va être appliqué au jeu de données récolté 
+suite à cette étude. Cela va permettre d'analyser la composition de la communauté 
+bactérienne des deux sites cités plus tôt et de comparer nos résultats avec 
+ceux de l'article. 
 
-# Téléchargement des métadonnées et données 
+# Téléchargement des métadonnées et données
 
 ```{r}
 library(dada2); packageVersion("dada2")
 ```
 
-Cette ligne de code permet l'instalation du pipeline DADA2
+Cette ligne de code permet l'installation du pipeline DADA2.
 
 ```{r}
 data_metadonner <- read.csv("SraRunTable.csv", sep = ',' , header = TRUE)
@@ -37,15 +38,18 @@ path <- "/home/rstudio/Instalation-donn-e-/data"
 list.files(path)
 ```
 
-Les donnée est métadonées sont mintenant installer. Ces information on été trouver
-sur RNA Run selector et sur le site de l'ENA grâce au numéro du projet suivant: 
-PRJEB48226, fournit dans l'article. 
+Les données et métadonnées sont maintenant installées. Ces informations ont été 
+trouvées sur SRA Run Selector et sur le site de l'ENA grâce au numéro du projet
+suivant :  PRJEB48226, fourni dans l'article. 
 
-La commande "list.files" permet de vérifier que toute les données des différent 
-échantillon ont bien été télécharger. Il y en a 21 à Polaris et 16 à Aurora. Ce 
-qui fait au toal 37 échantillon, tout cela x2 car il y les fichier _1.fastq.gz et
-_2.fastq.gz qui correspond au deux sens de lecture possible (forward et reverse). 
-Cela donne donc un total de 74 échantillon, ce qui correspond au nombre de données d'échantillon télécharger. Toute les données on bien été récupérées. 
+La commande "list.files" permet de vérifier que toutes les données des différents 
+échantillons ont bien été téléchargées. Il y en a 21 à Polaris et 16 à Aurora. Ce 
+qui fait au total 37 échantillons, tout cela x2 car il y a les fichiers _1.fastq.gz 
+et _2.fastq.gz qui correspondent aux deux sens de lecture possibles 
+(forward et reverse). 
+
+Cela donne donc un total de 74 fichiers, ce qui correspond au nombre de fichiers 
+d'échantillons téléchargés. Toutes les données ont bien été récupérées.
 
 ```{r}
 fnFs <- sort(list.files(path, pattern="_1.fastq", full.names = TRUE))
@@ -55,23 +59,24 @@ sample.names <- sapply(strsplit(basename(fnFs), "_"), `[`, 1)
 
 # Observation du score de qualité. 
 
-La traçage des graphiques de qualités permet d'observer la qualité de séquençage. 
-Cela nous permet de chosisir où tronquer les reads, qui correspond à la position où le score de qualité deviens mauvais, pour la prochaine étape de filtrage. Les 
-auteurs de l'article on fait un nettayage équivalent avec Trimmomatic. 
+Le tracé des graphiques de qualité permet d'observer la qualité de séquençage. 
+Cela nous permet de choisir où tronquer les reads, c'est-à-dire la position où 
+le score de qualité devient mauvais, pour la prochaine étape de filtrage. Les 
+auteurs de l'article ont fait un nettoyage équivalent avec Trimmomatic.
 
 ```{r}
 plotQualityProfile(fnFs[1:2])
 ```
-Ce graphique correspond au score qualité des read dans le sens forward. On peut
-voir que la qualité commence à baisser vers la fin mais nous poouvons quand même
-choisir de tronquer les reads à 250. 
+Ce graphique correspond au score de qualité des reads dans le sens forward. 
+On peut voir que la qualité commence à baisser vers la fin, mais nous pouvons 
+quand même choisir de tronquer les reads à 250.
 
 ```{r}
 plotQualityProfile(fnRs[1:2])
 ```
-Ce graphique de qualité est docn celui des reads dans le sens reverse. On peut 
-voir que la qualité chut de manière plus importante sur la fin que les reads 
-reverse. Il a été choisie de tronquer ces reads à 210. 
+Ce graphique de qualité est donc celui des reads dans le sens reverse. On peut 
+voir que la qualité chute de manière plus importante sur la fin que pour les reads 
+forward. Il a été choisi de tronquer ces reads à 210.
 
 ```{r}
 filtFs <- file.path(path, "filtered", paste0(sample.names, "_F_filt.fastq.gz"))
@@ -88,12 +93,12 @@ out <- filterAndTrim(fnFs, filtFs, fnRs, filtRs, truncLen=c(250,210),
               compress=TRUE, multithread= FALSE) 
 head(out)
 ```
-Cette commande permet de filtrer les échantillons selon différent critére comme
-par exemple celui du troncage qui a était définit grâce aux graphique de qualité. 
-Les valeur des diffèrent filtre on été modifier car la sélection été trop stricte 
-pour ce jeux de données ce qui entrainer une perte importante de reads. 
+Cette commande permet de filtrer les échantillons selon différents critères, 
+comme par exemple celui de la troncature, qui a été défini grâce aux graphiques de qualité.  Les valeurs des différents filtres ont été modifiées car la sélection 
+était trop stricte pour ce jeu de données, ce qui entraînait une perte importante 
+de reads.
 
-# Calcul du modèle d'erreur et application. 
+# Calcul du modèle d'erreurs et application. 
 
 ```{r}
 errF <- learnErrors(filtFs, multithread=TRUE)
@@ -103,12 +108,12 @@ errF <- learnErrors(filtFs, multithread=TRUE)
 errR <- learnErrors(filtRs, multithread=TRUE)
 ```
 DADA2 vient apprendre les erreurs des reads forward et reverse. Il estime à partir
-de nos données la probabilité de chaque subsitution, cela permet d'obtenir un 
-modèle d'erreur sui correspond à nos données. A la fin, cela permet de distinguer
-les erreurs des vraie variable. 
+de nos données la probabilité de chaque substitution, cela permet d'obtenir un 
+modèle d'erreur qui correspond à nos données. À la fin, cela permet de distinguer
+les erreurs des vraies variables. 
 
-Il vient ensuite tracer le graphique de toute les substitution possible par rapport
-au score de qualité. 
+Il vient ensuite tracer le graphique de toutes les substitutions possibles par rapport
+au score de qualité.
 
 ```{r}
 plotErrors(errF, nominalQ=TRUE)
@@ -131,44 +136,45 @@ Ces commandes permettent l'application du modèle d'erreur aux données utilisé
 mergers <- mergePairs(dadaFs, filtFs, dadaRs, filtRs, verbose=TRUE)
 head(mergers[[1]])
 ```
-Les lecutre forward et riverse son fusionnées ensemble pour former l'amplicon 
-entier. Cette fusion est réaliser grâce à la azone de chevauchement. Dans l'article 
-les auteur on réaliser cette étape avec le logiciel PEAR.
+Les lectures forward et reverse sont fusionnées ensemble pour former l'amplicon 
+entier. Cette fusion est réalisée grâce à la zone de chevauchement. 
+Dans l'article les auteurs ont réalisé cette étape avec le logiciel PEAR.
 
 # Construction table
 ```{r}
 seqtab <- makeSequenceTable(mergers)
 dim(seqtab)
 ```
-Cette commande permet la construction de la table d'ASV. Il y a 37 ligne, ce qui 
-correspond au 37 échantillon présent dans l'article (16 (échantillon d'Aurora) 
-+ 21 (échantillon de Polaris) = 37). 
+Cette commande permet la construction de la table d'ASV. Il y a 37 lignes, ce qui 
+correspond aux 37 échantillons présents dans l'article (16 (échantillons d'Aurora) 
++ 21 (échantillons de Polaris) = 37).
 
 ```{r}
 table(nchar(getSequences(seqtab)))
 ```
 Cela permet de voir la longueur des séquences. Cette longueur doit être proche 
-de la région amplifier. D'après l'article c'est la région V3-V4 avec une taille
-de 400 - 425 pb. Il est observable que la majorité des reads est dans cet intervalle. 
+de la région amplifiée. D'après l'article, c'est la région V3-V4 avec une taille
+de 400 - 425 pb. Il est observable que la majorité des reads est dans cet 
+intervalle. 
 
 # Filtrage des chimères. 
 
-Les chimères sont des séquence crée pendant la PCR. Ces séquence ne sont pas 
-présente dans l'échantillon. La commande suivant va donc les filtrer et les retirer
-des reads conservés. 
+Les chimères sont des séquences créées pendant la PCR. Ces séquences ne sont pas 
+présentes dans l'échantillon. La commande suivante va donc les filtrer et les 
+retirer des reads conservés.
 ```{r}
 seqtab.nochim <- removeBimeraDenovo(seqtab, method="consensus", multithread=TRUE, verbose=TRUE)
 dim(seqtab.nochim)
 ```
-
-268 ASV on été supprimer de la table d'ASV. 
+268 ASV ont été supprimés de la table d'ASV.
 ```{r}
 sum(seqtab.nochim)/sum(seqtab)
 ```
 
-Il y a donc environ 98% des reads qui on été conserver après le retrait des 
+Il y a donc environ 98% des reads qui ont été conservés après le retrait des 
+chimères. 
 
-# Bilan de chaque étape. 
+# Bilan de chaque étape.
 
 ```{r}
 getN <- function(x) sum(getUniques(x))
@@ -178,13 +184,13 @@ colnames(track) <- c("input", "filtered", "denoisedF", "denoisedR", "merged", "n
 rownames(track) <- sample.names
 head(track)
 ```
-Ce tableau correspond à combien de read reste après chaque étape réaliser.
-On peut voir à le seconde ligne qu'il y a eu une chute des reads conserver après 
-le premier filtrage, la ou le troncage a été appliquer. Après vérification de la
-qualité de tout les échantillons 12 échantillon on été réveler comme de mauvaise
-qualité ce qui explique cette chute observée. 
+Ce tableau correspond à combien de reads restent après chaque étape réalisée.
+On peut voir à la seconde ligne qu'il y a eu une chute des reads conservés après 
+le premier filtrage, là où le tronquage a été appliqué. Après vérification de la
+qualité de tous les échantillons, 12 échantillons ont été révélés comme 
+de mauvaise qualité, ce qui explique cette chute observée. 
 
-Ils vont être retirer du jeux de donnée dans la partie phyloseq. 
+Ils vont être retirés du jeu de données dans la partie phyloseq. 
 
 # Assignation taxonomique
 
@@ -200,21 +206,21 @@ taxa <- assignTaxonomy(seqtab.nochim,
                        "silva_nr_v132_train_set.fa.gz",
                        multithread = TRUE)
 ```
-La base de donnée de référence utilisée dans l'article est télécharger pour
+La base de données de référence utilisée dans l'article est téléchargée pour
 pouvoir être appliquée. Cela va permettre par la suite d'attribuer un nom à 
 chaque ASV, en allant du règne jusqu'au genre, grâce à une comparaison à cette 
-base. 
+base.
 
 ```{r}
 taxa.print <- taxa 
 rownames(taxa.print) <- NULL
 head(taxa.print)
 ```
-On peur voir que les ASV les plus abondante sont celle du groupe d'intêret dans 
-l'article. Ces ASV son celle du genre SUPO5 et Sulfurimonas, ce qui correspond 
-on groupe désigner comme les plus abondant dans les panache étudiés dans l'article. 
-D'après l'article SUPO5 oxyde le souffre à Polaris et Sulfurimonas oxyde 
-l'hydrogène dans le panache du site Aurora. 
+On peut voir que les ASV les plus abondantes sont celles du groupe d'intérêt dans 
+l'article. Ces ASV sont celles du genre SUP05 et Sulfurimonas, ce qui correspond 
+au groupe désigné comme les plus abondants dans les panaches étudiés dans 
+l'article. D'après l'article, SUP05 oxyde le soufre à Polaris et Sulfurimonas 
+oxyde l'hydrogène dans le panache du site Aurora. 
 
 # Phyloseq
 ```{r}
@@ -237,9 +243,8 @@ library(ggplot2); packageVersion("ggplot2")
 ```{r}
 theme_set(theme_bw())
 ```
-Instalattion de phyloseq, il permet de construire une table qui regroupe tout les 
-objet crée précédament avec les métadonner. Permettant de nouvelle analyse. 
-
+Installation de phyloseq, il permet de construire une table qui regroupe tous les 
+objets créés précédemment avec les métadonnées. Permettant de nouvelles analyses.
 
 ```{r}
 meta <- read.csv("SraRunTable.csv")
@@ -255,8 +260,8 @@ rownames(samdf) <- samples.out
 all(samples.out %in% meta$Run)  
 sum(is.na(samdf$Run))           
 ```
-Ces commande permettent l'association des différents échantillons aux métadonées 
-qui leur corresponds. 
+Ces commandes permettent l'association des différents échantillons aux métadonnées 
+qui leur correspondent.
 
 
 ```{r}
@@ -276,8 +281,8 @@ ps <- prune_samples(sample_names(ps) != "ERR7132554", ps)
 ps <- prune_samples(sample_names(ps) != "ERR7132555", ps)
 ps <- prune_samples(sample_names(ps) != "ERR7132556", ps)
 ```
-Voici la liste des 12 échantillon retirés du jeux de données annoncer plutôt dans 
-ce rapport. 
+Voici la liste des 12 échantillons retirés du jeu de données annoncés plus tôt 
+dans ce rapport.
 
 
 ```{r}
@@ -288,7 +293,7 @@ taxa_names(ps) <- paste0("ASV", seq(ntaxa(ps)))
 ps
 ```
 Cette commande permet de nommer les ASV de manière courte et stocke chaque 
-séquence dans l'objet "ps". 
+séquence dans l'objet "ps".
 
 ```{r}
 sample_variables(ps)
@@ -303,8 +308,8 @@ colnames(sample_data(ps))[6:32]
 unique(sample_data(ps)$sample_description)
 unique(sample_data(ps)$Sample_name)
 ```
-Cela permet d'analyser les métadonné et de repérer les variable que nous pouvons
-utiliser pour comparer les diffèrente site entre eux. 
+Cela permet d'analyser les métadonnées et de repérer les variables que nous
+pouvons utiliser pour comparer les différents sites entre eux.
 
 ```{r}
 sd <- data.frame(sample_data(ps))
@@ -324,38 +329,39 @@ sample_data(ps) <- sample_data(sd)
 
 table(sd$Site, sd$Type_eau, useNA = "ifany")
 ```
-On crée de type de variable: 
+On crée deux types de variables : 
 - site : qui correspond à Polaris ou Aurora 
-- type d'eau: pour comparer les différente zone de prélévement de l'eau. Les
-auteur on réaliser des prélevement au dessus, en dessous et dedans les panaches
+- type d'eau : pour comparer les différentes zones de prélèvement de l'eau. Les
+auteurs ont réalisé des prélèvements au-dessus, en dessous et dans les panaches
 tout en prenant de l'eau de fond. 
 
-L'utilisation de ces deux variable, permet de faire corresponde nos figure avec 
-certaine figure de l'article et donc de pouvoir réaliser une comparaison entre 
+L'utilisation de ces deux variables permet de faire correspondre nos figures avec 
+certaines figures de l'article et donc de pouvoir réaliser une comparaison entre 
 elles. 
 
-# Diversité Alpha 
+# Diversité Alpha
 ```{r}
 plot_richness(ps, x = "Type_eau", measures = c("Shannon", "Simpson"), color = "Site")
 ```
 
-La diversité alpha permet d'observer la diversité en sein des échantillons. 
+La diversité alpha permet d'observer la diversité au sein des échantillons. 
 L'indice de Shannon et de Simpson réalise cela en regardant la richesse et 
 l'équitabilité des échantillons. 
 
 Les deux indices sont bas pour les deux sites, le panache correspond au "Plume". 
-Dans le cas de Polaris l'indice de Shannon va jusqu'au alentour de 2 et entre 2 
-et 3 pour Aurora contre 4 à 5 pour la pluspart des autre types d'eau. Quand on 
-regarde l'indice de Simpson on peut voir que les résultats son aussi bas pour
-le site Polaris cela descend jusqu'à envrion 0,6 et c'est à environ 0,75 pour 
-Aurora, contre casiment 1 pour les autres types d'eau. 
+Dans le cas de Polaris l'indice de Shannon va jusqu'aux alentours de 2 et entre 2 
+et 3 pour Aurora contre 4 à 5 pour la plupart des autres types d'eau. Quand on 
+regarde l'indice de Simpson on peut voir que les résultats sont aussi bas pour
+le site Polaris, cela descend jusqu'à environ 0,6 et c'est à environ 0,75 pour 
+Aurora, contre quasiment 1 pour les autres types d'eau. 
 
-Cela signifie qu'un petit nombre de taxon domine la communauté. Ce qui est cohérant 
-avec l'article ou nous avons vu que SUPO5 et Sulfurimonas domine les deux sites.
+Cela signifie qu'un petit nombre de taxons domine la communauté. Ce qui est 
+cohérent avec l'article où nous avons vu que SUP05 et Sulfurimonas dominent les 
+deux sites.
 
-Il est à noter que cette analyse est réaliser sur un faible nombre d'échantillon
-et qu'il n'y a pas de test statistique réaliser contrairement à l'article ou 
-ils ont utiliser une ANOVA ou un tets de Kruskal-Waliis.
+Il est à noter que cette analyse est réalisée sur un faible nombre d'échantillons
+et qu'il n'y a pas de test statistique réalisé contrairement à l'article où 
+ils ont utilisé une ANOVA ou un test de Kruskal-Wallis.
 
 # Ordination
 
@@ -366,23 +372,23 @@ ps.prop <- transform_sample_counts(ps, function(otu) otu/sum(otu))
 ```{r}
 ord.nmds.bray <- ordinate(ps.prop, method="NMDS", distance="bray")
 ```
-On vient calculer la distnace de "Bray-Curtis" entre tous les échantillons. Pour
-ensuite les projeter en deux dimension. Deux échantillon proche sur le graphique 
-on une communauté proche. 
+On vient calculer la distance de "Bray-Curtis" entre tous les échantillons. Pour
+ensuite les projeter en deux dimensions. Deux échantillons proches sur le graphique 
+ont une communauté proche.
 ```{r}
 plot_ordination(ps.prop, ord.nmds.bray, color = "Type_eau", shape = "Site", title = "Bray NMDS")
 ```
-On peut voir que les échantillon ce sépare en fonction des sites. A droite on va 
+On peut voir que les échantillons se séparent en fonction des sites. À droite on va 
 avoir ceux d'Aurora et à gauche ceux de Polaris. Les communautés des deux sites
-sont donc diffèrentes. 
-Au site Polaris les échantillons du panache son séparer du reste, il y a une 
-communauté très spécifique. A Aurora les échantillons du panache sont plus proche 
-des autres type d'eau que sur le site Polaris. 
+sont donc différentes. 
+Au site Polaris, les échantillons du panache sont séparés du reste, il y a une 
+communauté très spécifique. À Aurora, les échantillons du panache sont plus proches 
+des autres types d'eau que sur le site Polaris. 
 
-Les auteurs de l'article on aussi eu cette conclusion. Cela suggère que les eaux 
-de fond sont mélanger avec du fluide des sources hydrothermales. 
+Les auteurs de l'article ont aussi eu cette conclusion. Cela suggère que les eaux 
+de fond sont mélangées avec du fluide des sources hydrothermales. 
 
-# Bar plot 
+# Bar plot
 ```{r}
 top20 <- names(sort(taxa_sums(ps), decreasing = TRUE))[1:20]
 ps.top20 <- transform_sample_counts(ps, function(OTU) OTU / sum(OTU))
@@ -392,7 +398,7 @@ plot_bar(ps.top20, x = "Type_eau", fill = "Family") +
   facet_wrap(~Site, scales = "free_x")
 ```
 Ce graphe permet d'observer la répartition des 20 ASV les plus abondants. 
-Malheuresement il n'est pas très lisible, d'où le code suivant : 
+Malheureusement il n'est pas très lisible, d'où le code suivant :
 ```{r}
 library(dplyr)
 library(RColorBrewer)
@@ -433,17 +439,18 @@ ggplot(df_mean, aes(x = Type_eau, y = Abundance * 100, fill = Genus2)) +
         panel.grid.major.x = element_blank(),
         strip.background = element_rect(fill = "grey90"))
 ```
-Dans ce graphique, les ASV sont regrouper par genre puis toute celle du même 
-genre sont additionnés. Pour par la suite être cou=nverti en pourcentage. 
+Dans ce graphique, les ASV sont regroupés par genre puis toutes celles du même 
+genre sont additionnées. Pour par la suite être converties en pourcentage. 
 
-Avec ce graphique ce sont les 11 genre les plus abondant qui vont être identifer 
-les autres genre seront dans la catégorie "autres", cela permet une lecture plus 
-facile du graphique. Puis l'abondance de cahque type d'échantillon est calculer en fonction du types d'eau pour les deux sites étudiés. 
+Avec ce graphique, ce sont les 11 genres les plus abondants qui vont être identifiés, 
+les autres genres seront dans la catégorie "autres", cela permet une lecture plus 
+facile du graphique. Puis l'abondance de chaque type d'échantillon est calculée en fonction du type d'eau pour les deux sites étudiés. 
 
-Ce graphique permet de faire les conclusions suivante. Le site Polaris est 
-dominée par SUPO5 tandis cas Aurora le panache est dominée par Sulfurimonas. Ces
-conclusion rentre en cohérence avec celle de l'article. Cette différence de 
-dominance est expliquer dans l'article grâce à la chimie. A Polaris le sulfure 
-est libre et va utilisé par SUPO5 tandis que sur le site Aurora c'est majoritérement 
-de l'hydrogène qui va être utilisé par Sulfurimonas. 
+Ce graphique permet de faire les conclusions suivantes. Le site Polaris est 
+dominé par SUP05 tandis qu'à Aurora le panache est dominé par Sulfurimonas. Ces
+conclusions rentrent en cohérence avec celles de l'article. Cette différence de 
+dominance est expliquée dans l'article grâce à la chimie. 
+À Polaris, le sulfure est libre et va être utilisé par SUP05 tandis que sur 
+le site Aurora c'est majoritairement de l'hydrogène qui va être utilisé par 
+Sulfurimonas.
 
