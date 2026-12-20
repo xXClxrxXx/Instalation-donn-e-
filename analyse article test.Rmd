@@ -210,7 +210,11 @@ taxa.print <- taxa
 rownames(taxa.print) <- NULL
 head(taxa.print)
 ```
-
+On peur voir que les ASV les plus abondante sont celle du groupe d'intêret dans 
+l'article. Ces ASV son celle du genre SUPO5 et Sulfurimonas, ce qui correspond 
+on groupe désigner comme les plus abondant dans les panache étudiés dans l'article. 
+D'après l'article SUPO5 oxyde le souffre à Polaris et Sulfurimonas oxyde 
+l'hydrogène dans le panache du site Aurora. 
 
 # Phyloseq
 ```{r}
@@ -251,8 +255,8 @@ rownames(samdf) <- samples.out
 all(samples.out %in% meta$Run)  
 sum(is.na(samdf$Run))           
 ```
-Ces commande permettent l'association des différents échantillons aux métadonées qui
-leur corresponds. 
+Ces commande permettent l'association des différents échantillons aux métadonées 
+qui leur corresponds. 
 
 
 ```{r}
@@ -283,11 +287,12 @@ ps <- merge_phyloseq(ps, dna)
 taxa_names(ps) <- paste0("ASV", seq(ntaxa(ps)))
 ps
 ```
+Cette commande permet de nommer les ASV de manière courte et stocke chaque 
+séquence dans l'objet "ps". 
 
 ```{r}
 sample_variables(ps)
 ```
-
 
 ```{r}
 head(data.frame(sample_data(ps)))
@@ -298,6 +303,8 @@ colnames(sample_data(ps))[6:32]
 unique(sample_data(ps)$sample_description)
 unique(sample_data(ps)$Sample_name)
 ```
+Cela permet d'analyser les métadonné et de repérer les variable que nous pouvons
+utiliser pour comparer les diffèrente site entre eux. 
 
 ```{r}
 sd <- data.frame(sample_data(ps))
@@ -317,6 +324,15 @@ sample_data(ps) <- sample_data(sd)
 
 table(sd$Site, sd$Type_eau, useNA = "ifany")
 ```
+On crée de type de variable: 
+- site : qui correspond à Polaris ou Aurora 
+- type d'eau: pour comparer les différente zone de prélévement de l'eau. Les
+auteur on réaliser des prélevement au dessus, en dessous et dedans les panaches
+tout en prenant de l'eau de fond. 
+
+L'utilisation de ces deux variable, permet de faire corresponde nos figure avec 
+certaine figure de l'article et donc de pouvoir réaliser une comparaison entre 
+elles. 
 
 ```{r}
 plot_richness(ps, x = "Type_eau", measures = c("Shannon", "Simpson"), color = "Site")
