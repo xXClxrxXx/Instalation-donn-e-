@@ -1,51 +1,75 @@
 ---
-title: "Analyse article"
+title: "Analyse d'article : Partie 1"
 output: github_document
 ---
-# ls = list show 
-# ls | wc (work cont) -l (pour ligne) # permet de compter les lignes. 
-# telécharger les metadonée, aller sur sra run selctor, télécharger a table en cliquant sur metadata. Donne fichier excel. 
-# importer l'excel, read.cvs header = TRUE spe = ","
-# 3ème commande data2 changer ce qu'il y a entre "" pour qu eça corresponde à nos donner.
-# retéléchrargement écrase fichier et prend des nouveau 
+# Contexte de l'étude 
 
-```{r}
-meta_data_table <- read.csv("SraRunTable.csv", sep = ",", header = TRUE)
-```
+Cette étude est portée sur l'influence des panache hydrothermaux sur les 
+communautées de l'oécean arctique. Elle ve se paorter sur deux site principeaux: 
+Aurora et Polaris. Ils sont tout les deux situé sur la dorsale Gakkel, cette 
+dorsale traversse l'océan arctique sur 1 800 km. 
+Cette étudie est réaliser dans diffèrent objectif : 
+- Combler une luncune sur les connaissance que nous avons sur les région polaire 
+- Savoir si d'autres sources d'énergie que le soufre peuvent être principales 
+pour les micro-organismes. 
+- Un point de vue d'astrobiologie, car ces communautés sont constament sous de 
+la glace, ce qui peut se rapprocher de la vie sur des lune glacées. 
+
+Dans ce rapport le pipeline DADA2 va être appliquer au jeu de donnée récolter 
+suite à cette étude. Cela va permettre d'analyser la compositon de la commautés 
+bactérienne des deux site dit plutôt et de comparer nos résultat avec ceux de 
+l'article. 
+
+# Téléchargement des métadonnées et données 
 
 ```{r}
 library(dada2); packageVersion("dada2")
 ```
 
-```{r}
-path <- "/home/rstudio/Instalation-donn-e-/data" # CHANGE ME to the directory containing the fastq files after unzipping.
-list.files(path)
-```
+Cette ligne de code permet l'instalation du pipeline DADA2
 
 ```{r}
 data_metadonner <- read.csv("SraRunTable.csv", sep = ',' , header = TRUE)
 ```
 
 ```{r}
-path <- "/home/rstudio/Instalation-donn-e-/data" # CHANGE ME to the directory containing the fastq files after unzipping.
+path <- "/home/rstudio/Instalation-donn-e-/data" 
 list.files(path)
 ```
 
+Les donnée est métadonées sont mintenant installer. Ces information on été trouver
+sur RNA Run selector et sur le site de l'ENA grâce au numéro du projet suivant: 
+PRJEB48226, fournit dans l'article. 
+
+La commande "list.files" permet de vérifier que toute les données des différent 
+échantillon ont bien été télécharger. Il y en a 21 à Polaris et 16 à Aurora. Ce 
+qui fait au toal 37 échantillon, tout cela x2 car il y les fichier _1.fastq.gz et
+_2.fastq.gz qui correspond au deux sens de lecture possible (forward et reverse). 
+Cela donne donc un total de 74 échantillon, ce qui correspond au nombre de données d'échantillon télécharger. Toute les données on bien été récupérées. 
+
 ```{r}
-# Forward and reverse fastq filenames have format: SAMPLENAME_R1_001.fastq and SAMPLENAME_R2_001.fastq
 fnFs <- sort(list.files(path, pattern="_1.fastq", full.names = TRUE))
 fnRs <- sort(list.files(path, pattern="_2.fastq", full.names = TRUE))
-# Extract sample names, assuming filenames have format: SAMPLENAME_XXX.fastq
 sample.names <- sapply(strsplit(basename(fnFs), "_"), `[`, 1)
 ```
+
+La traçage des graphiques de qualités permet d'observer la qualité de séquençage. 
+Cela nous permet de chosisir où tronquer les reads, qui correspond à la position où le score de qualité deviens mauvais, pour la prochaine étape de filtrage. Les 
+auteurs de l'article on fait un nettayage équivalent avec Trimmomatic. 
 
 ```{r}
 plotQualityProfile(fnFs[1:2])
 ```
+Ce graphique correspond au score qualité des read dans le sens forward. On peut
+voir que la qualité commence à baisser vers la fin mais nous poouvons quand même
+choisir de tronquer les reads à 250. 
 
 ```{r}
 plotQualityProfile(fnRs[1:2])
 ```
+Ce graphique de qualité est docn celui des reads dans le sens reverse. On peut 
+voir que la qualité chut de manière plus importante sur la fin que les reads 
+reverse. Il a été choisie de tronquer ces reads à 210. 
 
 ```{r}
 # Place filtered files in filtered/ subdirectory
@@ -118,9 +142,7 @@ colnames(track) <- c("input", "filtered", "denoisedF", "denoisedR", "merged", "n
 rownames(track) <- sample.names
 head(track)
 ```
-# nouveau lien discord descriptoin de paramètre que l'on petu mettre en tête de chunck. Pour le knit : récup résultat déjà calculer pour eviter que ça prenner 1000 ans. Include = FALSE, il ne le recalcule aps au moment du knit. Chercher d'autre info en plus sur le doc. 
 
-#Allongement de la sélection des donner prise sur les plot quality car le fragmetn fait 444 il manquait donc une 20 de base j'ai donc ralonger la sélection de 20 pour R et de 10 pour F. 
 
 ```{r}
 download.file(
@@ -259,15 +281,12 @@ plot_bar(ps.top20, x = "Type_eau", fill = "Family") +
 library(dplyr)
 library(RColorBrewer)
 
-# 1. Regrouper les ASV par genre et passer en abondance relative
 ps.genus <- tax_glom(ps, taxrank = "Genus", NArm = FALSE)
 ps.genus <- transform_sample_counts(ps.genus, function(x) x / sum(x))
 
-# 2. Tableau long
 df <- psmelt(ps.genus)
 df$Genus[is.na(df$Genus)] <- "Non classé"
 
-# 3. Garder les 11 genres les plus abondants, le reste en "Autres"
 top <- df %>%
   group_by(Genus) %>%
   summarise(m = mean(Abundance)) %>%
@@ -278,18 +297,16 @@ top <- df %>%
 df$Genus2 <- ifelse(df$Genus %in% top, df$Genus, "Autres")
 df$Genus2 <- factor(df$Genus2, levels = c(top, "Autres"))
 
-# 4. Somme par échantillon, puis moyenne par site x type d'eau
 df_mean <- df %>%
   group_by(Site, Type_eau, Sample, Genus2) %>%
   summarise(Abundance = sum(Abundance), .groups = "drop") %>%
   group_by(Site, Type_eau, Genus2) %>%
   summarise(Abundance = mean(Abundance), .groups = "drop")
 
-# 5. Palette : 11 couleurs + gris pour "Autres"
 cols <- c(brewer.pal(11, "Paired"), "grey70")
 names(cols) <- levels(df$Genus2)
 
-# 6. Graphique
+
 ggplot(df_mean, aes(x = Type_eau, y = Abundance * 100, fill = Genus2)) +
   geom_col(width = 0.8) +
   facet_wrap(~Site, scales = "free_x") +
