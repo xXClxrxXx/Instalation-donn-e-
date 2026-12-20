@@ -200,6 +200,39 @@ taxa_names(ps) <- paste0("ASV", seq(ntaxa(ps)))
 ps
 ```
 ```{r}
-sample_variables(ps.full)
+sample_variables(ps)
+```
+
+
+```{r}
+head(data.frame(sample_data(ps)))
+```
+
+```{r}
+colnames(sample_data(ps))[6:32]
+unique(sample_data(ps)$sample_description)
+unique(sample_data(ps)$Sample_name)
+```
+```{r}
+sd <- data.frame(sample_data(ps))
+
+sd$Site <- ifelse(grepl("PS101", sd$sample_description), "Polaris", "Aurora")
+
+sd$Type_eau <- ifelse(grepl("Above Plume", sd$sample_description), "Above plume",
+               ifelse(grepl("Below Plume", sd$sample_description), "Below plume",
+               ifelse(grepl("Plume", sd$sample_description), "Plume",
+               ifelse(grepl("Bottom water", sd$sample_description), "Bottom water",
+               ifelse(grepl("Reference", sd$sample_description), "Reference", NA)))))
+
+sd$Type_eau <- factor(sd$Type_eau,
+                      levels = c("Reference", "Above plume", "Plume", "Below plume", "Bottom water"))
+
+sample_data(ps) <- sample_data(sd)
+
+table(sd$Site, sd$Type_eau, useNA = "ifany")
+```
+
+```{r}
+plot_richness(ps, x = "Type_eau", measures = c("Shannon", "Simpson"), color = "Site")
 ```
 
