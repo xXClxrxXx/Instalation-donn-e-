@@ -357,6 +357,8 @@ Il est à noter que cette analyse est réaliser sur un faible nombre d'échantil
 et qu'il n'y a pas de test statistique réaliser contrairement à l'article ou 
 ils ont utiliser une ANOVA ou un tets de Kruskal-Waliis.
 
+# Ordination
+
 ```{r}
 ps.prop <- transform_sample_counts(ps, function(otu) otu/sum(otu))
 ```
@@ -364,10 +366,21 @@ ps.prop <- transform_sample_counts(ps, function(otu) otu/sum(otu))
 ```{r}
 ord.nmds.bray <- ordinate(ps.prop, method="NMDS", distance="bray")
 ```
+On vient calculer la distnace de "Bray-Curtis" entre tous les échantillons. Pour
+ensuite les projeter en deux dimension. Deux échantillon proche sur le graphique 
+on une communauté proche. 
 ```{r}
 plot_ordination(ps.prop, ord.nmds.bray, color = "Type_eau", shape = "Site", title = "Bray NMDS")
 ```
+On peut voir que les échantillon ce sépare en fonction des sites. A droite on va 
+avoir ceux d'Aurora et à gauche ceux de Polaris. Les communautés des deux sites
+sont donc diffèrentes. 
+Au site Polaris les échantillons du panache son séparer du reste, il y a une 
+communauté très spécifique. A Aurora les échantillons du panache sont plus proche 
+des autres type d'eau que sur le site Polaris. 
 
+Les auteurs de l'article on aussi eu cette conclusion. Cela suggère que les eaux 
+de fond sont mélanger avec du fluide des sources hydrothermales. 
 
 ```{r}
 top20 <- names(sort(taxa_sums(ps), decreasing = TRUE))[1:20]
