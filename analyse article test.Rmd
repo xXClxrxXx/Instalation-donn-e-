@@ -233,10 +233,13 @@ library(ggplot2); packageVersion("ggplot2")
 ```{r}
 theme_set(theme_bw())
 ```
+Instalattion de phyloseq, il permet de construire une table qui regroupe tout les 
+objet crée précédament avec les métadonner. Permettant de nouvelle analyse. 
+
 
 ```{r}
 meta <- read.csv("SraRunTable.csv")
-colnames(meta)      # regarde les colonnes disponibles
+colnames(meta)      
 head(meta)
 
 samples.out <- rownames(seqtab.nochim)
@@ -245,9 +248,12 @@ rownames(samdf) <- samples.out
 ```
 
 ```{r}
-all(samples.out %in% meta$Run)   # doit donner TRUE
-sum(is.na(samdf$Run))            # doit donner 0
+all(samples.out %in% meta$Run)  
+sum(is.na(samdf$Run))           
 ```
+Ces commande permettent l'association des différents échantillons aux métadonées qui
+leur corresponds. 
+
 
 ```{r}
 ps <- phyloseq(otu_table(seqtab.nochim, taxa_are_rows=FALSE),
@@ -266,6 +272,9 @@ ps <- prune_samples(sample_names(ps) != "ERR7132554", ps)
 ps <- prune_samples(sample_names(ps) != "ERR7132555", ps)
 ps <- prune_samples(sample_names(ps) != "ERR7132556", ps)
 ```
+Voici la liste des 12 échantillon retirés du jeux de données annoncer plutôt dans 
+ce rapport. 
+
 
 ```{r}
 dna <- Biostrings::DNAStringSet(taxa_names(ps))
