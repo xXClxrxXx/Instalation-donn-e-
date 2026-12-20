@@ -235,4 +235,69 @@ table(sd$Site, sd$Type_eau, useNA = "ifany")
 ```{r}
 plot_richness(ps, x = "Type_eau", measures = c("Shannon", "Simpson"), color = "Site")
 ```
+```{r}
+ps.prop <- transform_sample_counts(ps, function(otu) otu/sum(otu))
+```
+
+
+```{r}
+ord.nmds.bray <- ordinate(ps.prop, method="NMDS", distance="bray")
+```
+
+```{r}
+plot_ordination(ps.prop, ord.nmds.bray, color = "Type_eau", shape = "Site", title = "Bray NMDS")
+```
+```{r}
+top20 <- names(sort(taxa_sums(ps), decreasing = TRUE))[1:20]
+ps.top20 <- transform_sample_counts(ps, function(OTU) OTU / sum(OTU))
+ps.top20 <- prune_taxa(top20, ps.top20)
+
+plot_bar(ps.top20, x = "Type_eau", fill = "Family") +
+  facet_wrap(~Site, scales = "free_x")
+```
+```{r}
+library(dplyr)
+library(RColorBrewer)
+
+# 1. Regrouper les ASV par genre et passer en abondance relative
+ps.genus <- tax_glom(ps, taxrank = "Genus", NArm = FALSE)
+ps.genus <- transform_sample_counts(ps.genus, function(x) x / sum(x))
+
+# 2. Tableau long
+df <- psmelt(ps.genus)
+df$Genus[is.na(df$Genus)] <- "Non classé"
+
+# 3. Garder les 11 genres les plus abondants, le reste en "Autres"
+top <- df %>%
+  group_by(Genus) %>%
+  summarise(m = mean(Abundance)) %>%
+  arrange(desc(m)) %>%
+  slice_head(n = 11) %>%
+  pull(Genus)
+
+df$Genus2 <- ifelse(df$Genus %in% top, df$Genus, "Autres")
+df$Genus2 <- factor(df$Genus2, levels = c(top, "Autres"))
+
+# 4. Somme par échantillon, puis moyenne par site x type d'eau
+df_mean <- df %>%
+  group_by(Site, Type_eau, Sample, Genus2) %>%
+  summarise(Abundance = sum(Abundance), .groups = "drop") %>%
+  group_by(Site, Type_eau, Genus2) %>%
+  summarise(Abundance = mean(Abundance), .groups = "drop")
+
+# 5. Palette : 11 couleurs + gris pour "Autres"
+cols <- c(brewer.pal(11, "Paired"), "grey70")
+names(cols) <- levels(df$Genus2)
+
+# 6. Graphique
+ggplot(df_mean, aes(x = Type_eau, y = Abundance * 100, fill = Genus2)) +
+  geom_col(width = 0.8) +
+  facet_wrap(~Site, scales = "free_x") +
+  scale_fill_manual(values = cols, name = "Genre") +
+  labs(x = NULL, y = "Abondance relative moyenne (%)") +
+  theme_bw(base_size = 12) +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1),
+        panel.grid.major.x = element_blank(),
+        strip.background = element_rect(fill = "grey90"))
+```
 
