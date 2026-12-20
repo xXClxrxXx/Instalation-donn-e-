@@ -232,7 +232,7 @@ BiocManager::install("phyloseq", update = FALSE, force = TRUE)
 library(phyloseq); packageVersion("phyloseq")
 ```
 
-```{python}
+```{r}
 library(Biostrings); packageVersion("Biostrings")
 ```
 
